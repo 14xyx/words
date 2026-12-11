@@ -116,8 +116,8 @@ window.createStudyDemo = function createStudyDemo({
     spelling.lang = part.lang = "en";
     open.append(spelling, part);
     if (mode === "book") open.append(element("span", "word-state", "Unit " + word.unit));
-    else if (study.seen[word.id]) {
-      open.append(element("span", "word-state", study.seen[word.id] === "known" ? "已记住" : "已背过"));
+    else if (study.seen[word.id] === "review") {
+      open.append(element("span", "word-state", "已背过"));
     }
     open.addEventListener("click", () => begin(mode, word.id));
 
@@ -148,7 +148,28 @@ window.createStudyDemo = function createStudyDemo({
       }
     });
     row.dataset.wordId = word.id;
-    row.append(open, bookmark);
+    row.append(open);
+    if (mode !== "book" && study.seen[word.id] === "known") {
+      const undo = element("button", "word-state word-known-undo");
+      undo.type = "button";
+      undo.title = "取消已记住";
+      undo.setAttribute("aria-label", "取消已记住：" + word.spelling);
+      undo.append(element("span", "", "已记住"));
+      const arrow = element("span", "word-known-arrow", "↶");
+      arrow.setAttribute("aria-hidden", "true");
+      undo.append(arrow);
+      undo.addEventListener("click", () => {
+        changeStudy(current => {
+          if (current.seen[word.id] === "known") delete current.seen[word.id];
+        });
+        updateWordList();
+        const replacement = Array.from(find("#study-list").children)
+          .find(item => item.dataset.wordId === word.id);
+        replacement?.querySelector(".word-open")?.focus({ preventScroll: true });
+      });
+      row.append(undo);
+    }
+    row.append(bookmark);
     return row;
   }
 

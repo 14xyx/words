@@ -8,6 +8,9 @@ const byId = new Map(words.map(word => [word.id, word]));
 const byUnit = new Map(UNITS.map(unit => [unit, words.filter(word => word.unit === unit)]));
 const screen = document.querySelector("#screen");
 let memory = newProfile();
+const studyDemo = window.createStudyDemo?.({
+  words, byId, byUnit, find, show, element, readProfile, updateProfile, startSession
+});
 
 function newProfile() {
   return { mistakes: {}, sessions: {} };
@@ -141,6 +144,7 @@ function updateBadge() {
   const count = getMistakes().length;
   badge.hidden = count === 0;
   badge.textContent = count;
+  studyDemo?.syncBadge();
 }
 
 function saveSession(session, results = []) {
@@ -183,6 +187,7 @@ function startSession(mode, restart = false) {
 
 function renderHome() {
   show("home");
+  studyDemo?.renderLists();
   for (const unit of UNITS) {
     const count = byUnit.get(unit).length;
     const active = loadSession("unit" + unit);
@@ -333,8 +338,10 @@ function renderResults(session) {
 
 function renderRoute() {
   const hash = location.hash.toLowerCase();
+  const activeLink = hash === "#mistakes" ? "#mistakes" :
+    hash === "#book" || hash === "#study/book" ? "#book" : "#home";
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.hash === (hash === "#mistakes" ? "#mistakes" : "#home")) {
+    if (link.hash === activeLink) {
       link.setAttribute("aria-current", "page");
     } else {
       link.removeAttribute("aria-current");
@@ -342,7 +349,7 @@ function renderRoute() {
   }
   updateBadge();
   if (hash === "#mistakes") renderMistakes();
-  else {
+  else if (!studyDemo?.renderRoute(hash)) {
     const mode = /^#session\/(unit[1-4]|exam|mistakes)$/.exec(hash)?.[1];
     const session = mode ? loadSession(mode) : null;
     if (session?.done) renderResults(session);
@@ -358,6 +365,7 @@ window.addEventListener("hashchange", renderRoute);
 window.addEventListener("storage", event => {
   if (event.key !== STORAGE_KEY && event.key !== null) return;
   if (location.hash === "#mistakes") renderMistakes();
+  if (location.hash === "#book") studyDemo?.renderRoute("#book");
   updateBadge();
 });
 renderRoute();

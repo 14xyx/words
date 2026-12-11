@@ -1,0 +1,76 @@
+.study-demo {
+  --paper: #faf9f6;
+  --surface: #fff;
+  --ink: #20221f;
+  --muted: #595d56;
+  --line: #e3e1d9;
+  --accent: #252924;
+  --accent-hover: #414840;
+  --wash: #efefe9;
+  --warm: #f0eee7;
+  --error: #963e36;
+}
+
+.study-demo .wrap { width: min(100% - 2rem, 49rem); }
+.study-demo .narrow { width: min(100%, 40rem); }
+.study-demo .site-header { background: var(--paper); }
+.study-demo .header-inner { min-height: 3.85rem; }
+.study-demo .wordmark { background: var(--wash); color: var(--ink); border: 1px solid var(--line); }
+.study-demo .brand { white-space: nowrap; }
+.study-demo nav { gap: clamp(.55rem, 3vw, 1.6rem); }
+.study-demo nav a { white-space: nowrap; }
+.study-demo nav a[aria-current] { text-decoration: none; position: relative; }
+.study-demo nav a[aria-current]::after { content: ""; position: absolute; inset: auto 0 .25rem; border-bottom: 2px solid var(--accent); }
+.study-demo main { padding-top: clamp(1.4rem, 4.5vw, 3.3rem); }
+
+.study-heading { display: flex; align-items: end; justify-content: space-between; gap: .5rem; margin-bottom: 1.25rem; }
+.course-label { color: var(--muted); font-size: .82rem; margin-bottom: .45rem; }
+.study-heading h1 { font-size: clamp(1.85rem, 5vw, 2.65rem); font-weight: 700; letter-spacing: -.04em; }
+.total-words { color: var(--muted); white-space: nowrap; font-size: .85rem; padding-bottom: .1rem; }
+.study-panel { border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); overflow: hidden; }
+.study-units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; padding: .4rem; border-bottom: 1px solid var(--line); }
+.study-tab { border: none; background: transparent; border-radius: .6rem; color: var(--muted); min-height: 2.65rem; padding: .4rem .15rem; white-space: nowrap; }
+.study-tab[aria-pressed="true"] { background: var(--wash); color: var(--ink); font-weight: 750; }
+.study-tab:hover { background: var(--wash); }
+.study-tab:focus-visible { outline-offset: -3px; }
+.unit-summary { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; padding: 1rem 1.1rem; border-bottom: 1px solid var(--line); }
+.unit-summary h2 { font-size: 1rem; }
+.unit-summary p { font-size: .82rem; color: var(--muted); margin-top: .2rem; }
+.word-list { list-style: none; margin: 0; padding: 0; }
+.word-row { min-width: 0; display: flex; align-items: center; gap: .65rem; min-height: 3.45rem; padding: .15rem 1rem; border-bottom: 1px solid var(--line); }
+.word-row:last-child { border-bottom: 0; }
+.word-open { display: flex; flex: 1; min-width: 0; align-items: baseline; gap: .35rem .65rem; flex-wrap: wrap; border: 0; background: transparent; color: var(--ink); text-align: left; padding: .45rem .1rem; min-height: 2.75rem; overflow-wrap: anywhere; }
+.word-open:hover .word-title { text-decoration: underline; text-underline-offset: .2em; }
+.word-title { font-size: 1.1rem; font-weight: 650; }
+.word-row .tag { background: transparent; color: var(--muted); padding: 0; font-weight: 450; }
+.word-state { color: var(--muted); font-size: .75rem; }
+.bookmark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; border: 1px solid transparent; border-radius: .55rem; background: transparent; color: var(--muted); }
+.bookmark:hover, .bookmark[aria-pressed="true"] { background: var(--wash); color: var(--ink); }
+.bookmark svg { width: 1.05rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.bookmark[aria-pressed="true"] svg { fill: currentColor; }
+.word-list-toggle { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.saved-list { border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
+.saved-list:empty { display: none; }
+
+.study-demo .practice-section { margin-block: 1.65rem; }
+.study-demo .unit-card { border-radius: .8rem; gap: .35rem; }
+.study-demo .unit-card:not(:disabled):hover { background: var(--wash); }
+.study-demo .exam-banner { border: 1px solid var(--line); background: var(--surface); }
+.study-demo .button, .study-demo .secondary-button { border-radius: .65rem; }
+.study-demo .secondary-button:hover { background: var(--wash); }
+.study-demo .result-card { background: var(--surface); }
+.study-demo .mode { white-space: nowrap; }
+
+.flashcard { text-align: center; border: 1px solid var(--line); border-radius: 1.15rem; padding: clamp(1.35rem, 6vw, 3.2rem); min-height: 18rem; background: var(--surface); }
+.flashcard h1 { font: 500 clamp(1.85rem, 8vw, 3.45rem)/1.15 var(--sans); margin: .75rem 0 1.45rem; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.flashcard .definition { margin: 0; font-size: clamp(1.18rem, 4vw, 1.6rem); }
+.study-actions { justify-content: center; margin-top: 1.4rem; }
+
+@media (max-width: 39rem) {
+  .study-demo .wrap { width: calc(100% - 1.5rem); }
+  .study-demo .brand { gap: .4rem; font-size: .92rem; }
+  .study-demo .wordmark { width: 1.65rem; height: 1.65rem; font-size: .9rem; }
+  .study-demo nav a { font-size: .82rem; }
+  .study-demo .nav-count { font-size: .68rem; }
+  .unit-summary, .word-row { padding-inline: .8rem; }
+}

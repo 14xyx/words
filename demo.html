@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f6">
+  <title>单词练习 · 背诵与拼写</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="demo.css">
+  <script src="words.js" defer></script>
+  <script src="demo.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="study-demo">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#home"><span class="wordmark" aria-hidden="true">Aa</span>单词练习</a>
+      <nav aria-label="主导航">
+        <a href="#home">首页</a>
+        <a href="#book">背诵本<span id="book-count" class="nav-count" hidden></span></a>
+        <a href="#mistakes">错题本<span id="mistake-count" class="nav-count" hidden></span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="screen" class="wrap" tabindex="-1"></main>
+  <p id="storage-warning" class="wrap storage-warning" role="status" hidden>此浏览器暂时无法保存记录。刷新或关闭页面后，本次记录可能会丢失。</p>
+  <footer class="wrap">背诵进度、背诵本和错题保存在当前浏览器。</footer>
+  <noscript><p class="wrap">请启用 JavaScript 后开始练习。</p></noscript>
+  <template id="home-view">
+    <div class="study-heading">
+      <div><p class="course-label">综合英语 3</p><h1>背单词清单</h1></div>
+      <span id="total-words" class="total-words"></span>
+    </div>
+    <section class="study-panel" aria-label="分单元背词">
+      <div id="study-units" class="study-units" aria-label="选择单元"></div>
+      <div class="unit-summary">
+        <div><h2 id="study-unit-name"></h2><p id="study-unit-progress"></p></div>
+        <button type="button" id="start-study" class="button"></button>
+      </div>
+      <ul id="study-list" class="word-list"></ul>
+      <button type="button" id="toggle-word-list" class="text-button word-list-toggle" aria-controls="study-list"></button>
+    </section>
+    <section class="practice-section" aria-labelledby="unit-title">
+      <h2 id="unit-title">单元测试</h2>
+      <div id="unit-grid" class="unit-grid"></div>
+    </section>
+    <section class="exam-banner" aria-labelledby="exam-title">
+      <div>
+        <h2 id="exam-title">模拟题</h2>
+        <p id="exam-description">混合四个单元，随机抽取 10 题。</p>
+      </div>
+      <button type="button" class="button" id="start-exam">开始模考 <span aria-hidden="true">→</span></button>
+    </section>
+  </template>
+  <template id="book-view">
+    <section class="narrow">
+      <div class="page-heading">
+        <div><h1 id="book-title" tabindex="-1">背诵本</h1><p id="book-description"></p></div>
+        <button type="button" id="review-book" class="button">开始二次记忆</button>
+      </div>
+      <ul id="book-list" class="word-list saved-list"></ul>
+    </section>
+  </template>
+  <template id="study-card-view">
+    <section class="narrow">
+      <div class="session-bar">
+        <a id="study-back" class="back" href="#home">← 返回词表</a>
+        <span id="study-mode" class="mode"></span>
+      </div>
+      <div class="progress-label"><span id="study-step"></span><span id="study-remaining"></span></div>
+      <progress id="study-progress" aria-label="背诵进度"></progress>
+      <article class="flashcard">
+        <span class="tag" id="study-pos" lang="en"></span>
+        <h1 id="study-spelling" lang="en"></h1>
+        <button type="button" id="reveal-meaning" class="secondary-button" aria-expanded="false" aria-controls="study-meaning">查看英文释义</button>
+        <p id="study-meaning" class="definition" lang="en" aria-live="polite" hidden></p>
+        <div class="actions study-actions" hidden>
+          <button type="button" id="study-repeat" class="secondary-button">加入背诵本</button>
+          <button type="button" id="study-known" class="button">记住了</button>
+        </div>
+      </article>
+    </section>
+  </template>
+  <template id="study-done-view">
+    <section class="narrow">
+      <a id="study-done-back" class="back" href="#home">← 返回词表</a>
+      <div class="result-card">
+        <h1>本轮背诵完成</h1>
+        <p id="study-done-summary"></p>
+        <div class="actions">
+          <a href="#book" class="secondary-button">打开背诵本</a>
+          <button id="study-test" type="button" class="button">做本单元测试</button>
+        </div>
+      </div>
+    </section>
+  </template>
+  <template id="question-view">
+    <section class="narrow">
+      <div class="session-bar">
+        <a class="back" href="#home">← 返回练习</a>
+        <span id="session-mode" class="mode"></span>
+      </div>
+      <div class="progress-label"><span id="question-number"></span><span id="progress-caption"></span></div>
+      <progress id="question-progress" aria-label="答题进度"></progress>
+      <article class="question-card">
+        <div class="clue"><span id="initial-display" class="initial" aria-label="首字母" lang="en"></span><span id="word-pos" class="tag" lang="en"></span></div>
+        <p id="word-definition" class="definition" lang="en"></p>
+        <form id="answer-form">
+          <label for="answer">拼写答案</label>
+          <div class="answer-field">
+            <span id="initial-prefix" aria-hidden="true" lang="en"></span>
+            <input id="answer" name="answer" type="text" lang="en" inputmode="text" enterkeyhint="go" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="answer-hint word-pos word-definition">
+          </div>
+          <p id="answer-hint" class="hint">输入剩余字母，也可以输入完整单词。</p>
+          <div id="answer-feedback" aria-live="polite"></div>
+          <div class="actions">
+            <button id="submit-answer" type="submit" class="button"></button>
+            <button id="skip-answer" type="button" class="text-button">跳过</button>
+          </div>
+        </form>
+      </article>
+    </section>
+  </template>
+  <template id="mistakes-view">
+    <section class="narrow">
+      <div class="page-heading">
+        <div><h1>错题本</h1><p id="mistake-description"></p></div>
+        <button id="retry-mistakes" type="button" class="button">重练错题 <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="mistake-list" class="review-list"></div>
+    </section>
+  </template>
+  <template id="results-view">
+    <section class="narrow">
+      <a class="back" href="#home">← 返回练习</a>
+      <div class="result-card">
+        <h1 id="result-title"></h1>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-description"></p>
+        <div class="actions">
+          <button id="retry-session" type="button" class="button">再练一次</button>
+          <a href="#mistakes" class="secondary-button">打开错题本</a>
+        </div>
+      </div>
+      <h2 id="review-title">逐题回顾</h2>
+      <div id="result-list" class="review-list"></div>
+    </section>
+  </template>
+</body>
+</html>

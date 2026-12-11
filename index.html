@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f0">
+  <title>单词拼写练习</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="words.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#home"><span class="wordmark" aria-hidden="true">Aa</span>单词拼写练习</a>
+      <nav aria-label="主导航">
+        <a href="#home">练习</a>
+        <a href="#mistakes">错题本<span id="mistake-count" class="nav-count" hidden></span></a>
+      </nav>
+    </div>
+  </header>
+  <main id="screen" class="wrap" tabindex="-1"></main>
+  <p id="storage-warning" class="wrap storage-warning" role="status" hidden>此浏览器暂时无法保存记录。刷新或关闭页面后，本次记录可能会丢失。</p>
+  <footer class="wrap">答题进度和错题保存在当前浏览器。</footer>
+  <noscript><p class="wrap">请启用 JavaScript 后开始练习。</p></noscript>
+  <template id="home-view">
+    <section class="hero" aria-labelledby="home-title">
+      <div class="hero-copy">
+        <h1 id="home-title">看释义，<br class="hero-break">拼单词。</h1>
+        <p>根据首字母、词性和英文释义，补全单词。</p>
+      </div>
+      <div class="hero-example" aria-hidden="true"><span>a</span><i></i><i></i><i></i><i></i></div>
+    </section>
+    <section class="practice-section" aria-labelledby="unit-title">
+      <h2 id="unit-title">分单元训练</h2>
+      <div id="unit-grid" class="unit-grid"></div>
+    </section>
+    <section class="exam-banner" aria-labelledby="exam-title">
+      <div>
+        <h2 id="exam-title">随机模考</h2>
+        <p id="exam-description">混合四个单元，随机抽取 10 题，交卷后统一查看结果。</p>
+      </div>
+      <button type="button" class="button" id="start-exam">开始模考 <span aria-hidden="true">→</span></button>
+    </section>
+  </template>
+  <template id="question-view">
+    <section class="narrow">
+      <div class="session-bar">
+        <a class="back" href="#home">← 返回练习</a>
+        <span id="session-mode" class="mode"></span>
+      </div>
+      <div class="progress-label"><span id="question-number"></span><span id="progress-caption"></span></div>
+      <progress id="question-progress" aria-label="答题进度"></progress>
+      <article class="question-card">
+        <div class="clue"><span id="initial-display" class="initial" aria-label="首字母" lang="en"></span><span id="word-pos" class="tag" lang="en"></span></div>
+        <p id="word-definition" class="definition" lang="en"></p>
+        <form id="answer-form">
+          <label for="answer">拼写答案</label>
+          <div class="answer-field">
+            <span id="initial-prefix" aria-hidden="true" lang="en"></span>
+            <input id="answer" name="answer" type="text" lang="en" inputmode="text" enterkeyhint="go" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-describedby="answer-hint word-pos word-definition">
+          </div>
+          <p id="answer-hint" class="hint">输入剩余字母，也可以输入完整单词。</p>
+          <div id="answer-feedback" aria-live="polite"></div>
+          <div class="actions">
+            <button id="submit-answer" type="submit" class="button"></button>
+            <button id="skip-answer" type="button" class="text-button">跳过</button>
+          </div>
+        </form>
+      </article>
+    </section>
+  </template>
+  <template id="mistakes-view">
+    <section class="narrow">
+      <div class="page-heading">
+        <div><h1>错题本</h1><p id="mistake-description"></p></div>
+        <button id="retry-mistakes" type="button" class="button">重练错题 <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="mistake-list" class="review-list"></div>
+    </section>
+  </template>
+  <template id="results-view">
+    <section class="narrow">
+      <a class="back" href="#home">← 返回练习</a>
+      <div class="result-card">
+        <h1 id="result-title"></h1>
+        <p id="result-score" class="result-score"></p>
+        <p id="result-description"></p>
+        <div class="actions">
+          <button id="retry-session" type="button" class="button">再练一次</button>
+          <a href="#mistakes" class="secondary-button">打开错题本</a>
+        </div>
+      </div>
+      <h2 id="review-title">逐题回顾</h2>
+      <div id="result-list" class="review-list"></div>
+    </section>
+  </template>
+</body>
+</html>

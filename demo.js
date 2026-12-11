@@ -167,7 +167,7 @@ window.createStudyDemo = function createStudyDemo({
     for (const button of find("#study-units").querySelectorAll(".study-tab")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.unit) === unit));
     }
-    window.studyGlass?.sync();
+    window.studyGlass?.sync(find("#study-units"));
     const size = rowsPerPage();
     wordPage = paginate(find("#study-pager"), entries.length, size, wordPage, page => {
       wordPage = page;

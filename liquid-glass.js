@@ -3,12 +3,13 @@
 // Native button adapter for the MIT-licensed Liquid Glass UI engine.
 window.studyGlass = (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const optionSelector = ".study-tab, .nav-link";
   let engineModule;
-  let control;
+  const controls = new Map();
 
   function attach(track) {
-    detach();
-    const tabs = Array.from(track.querySelectorAll(".study-tab"));
+    detach(track);
+    const tabs = Array.from(track.querySelectorAll(optionSelector));
     if (!tabs.length) return;
     const fallback = document.createElement("span");
     fallback.className = "glass-selection";
@@ -24,12 +25,12 @@ window.studyGlass = (() => {
     const center = { x: 0, v: 0 };
     let selectedIndex = 0;
     let target = 0;
-    let gap = 0;
     let box;
     let dragging;
     let ignoreMouseClickUntil = 0;
     let engine;
     let graphics;
+    const middle = tab => tab.offsetLeft + tab.offsetWidth / 2;
 
     function placeFallback(x) {
       if (!box) return;
@@ -40,13 +41,13 @@ window.studyGlass = (() => {
     }
 
     function sync(snap = false) {
-      const selected = tabs.findIndex(tab => tab.getAttribute("aria-pressed") === "true");
+      const selected = tabs.findIndex(tab =>
+        tab.getAttribute("aria-pressed") === "true" || tab.getAttribute("aria-current") === "page");
       if (selected < 0) return;
       selectedIndex = selected;
       const tab = tabs[selected];
       box = { width: tab.offsetWidth, height: tab.offsetHeight, top: tab.offsetTop };
-      gap = tabs.length > 1 ? tabs[1].offsetLeft - tabs[0].offsetLeft : box.width;
-      target = tab.offsetLeft + box.width / 2;
+      target = middle(tab);
       placeFallback(target);
       if (snap || !graphics || reduced.matches) {
         center.x = target;
@@ -66,8 +67,9 @@ window.studyGlass = (() => {
       if (gesture.active) {
         ignoreMouseClickUntil = performance.now() + 250;
         if (commit) {
-          const first = tabs[0].offsetLeft + tabs[0].offsetWidth / 2;
-          const index = Math.max(0, Math.min(tabs.length - 1, Math.round((target - first) / gap)));
+          const nearest = tabs.reduce((best, tab) =>
+            Math.abs(middle(tab) - target) < Math.abs(middle(best) - target) ? tab : best);
+          const index = tabs.indexOf(nearest);
           if (index !== selectedIndex) tabs[index].click();
         }
       }
@@ -75,19 +77,20 @@ window.studyGlass = (() => {
     }
 
     track.addEventListener("pointerdown", event => {
-      if (event.button !== 0 || dragging || !event.target.closest(".study-tab")) return;
+      if (event.button !== 0 || dragging || !event.target.closest(optionSelector)) return;
+      ignoreMouseClickUntil = 0;
       dragging = { id: event.pointerId, start: event.clientX, active: false };
     }, { signal });
     track.addEventListener("pointermove", event => {
-      if (event.pointerId !== dragging?.id || !box || !gap) return;
+      if (event.pointerId !== dragging?.id || !box) return;
       if (!dragging.active) {
         if (Math.abs(event.clientX - dragging.start) < 7) return;
         dragging.active = true;
         track.setPointerCapture(event.pointerId);
         track.dataset.dragging = "";
       }
-      const first = tabs[0].offsetLeft + tabs[0].offsetWidth / 2;
-      const last = tabs.at(-1).offsetLeft + tabs.at(-1).offsetWidth / 2;
+      const first = middle(tabs[0]);
+      const last = middle(tabs.at(-1));
       target = Math.max(first, Math.min(last, event.clientX - track.getBoundingClientRect().left));
       if (!reduced.matches) placeFallback(target);
       if (graphics) engine.wake();
@@ -188,7 +191,7 @@ window.studyGlass = (() => {
     }, { signal });
     loadGraphics();
 
-    control = { sync, destroy() {
+    controls.set(track, { sync, destroy() {
       handlers.abort();
       resize.disconnect();
       if (graphics) engine.remove(graphics);
@@ -196,13 +199,13 @@ window.studyGlass = (() => {
       canvas.remove();
       delete track.dataset.glassReady;
       delete track.dataset.glassTabs;
-    } };
+    } });
   }
 
-  function detach() {
-    control?.destroy();
-    control = undefined;
+  function detach(track) {
+    controls.get(track)?.destroy();
+    controls.delete(track);
   }
 
-  return { attach, detach, sync: () => control?.sync() };
+  return { attach, detach, sync: track => controls.get(track)?.sync() };
 })();

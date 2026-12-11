@@ -2,45 +2,27 @@
 
 const UNITS = [1, 2, 3, 4];
 const EXAM_LENGTH = 10;
-const STORAGE_KEY = "vocab-practice.profile.v1";
 const words = window.VOCABULARY ?? [];
 const byId = new Map(words.map(word => [word.id, word]));
 const byUnit = new Map(UNITS.map(unit => [unit, words.filter(word => word.unit === unit)]));
 const screen = document.querySelector("#screen");
-let memory = newProfile();
+const storage = window.createVocabStorage(storageUnavailable);
+let draftTimer;
+let pendingDraft;
 const studyDemo = window.createStudyDemo?.({
   words, byId, byUnit, find, show, element, readProfile, updateProfile, startSession
 });
-
-function newProfile() {
-  return { mistakes: {}, sessions: {} };
-}
 
 function storageUnavailable() {
   document.querySelector("#storage-warning").hidden = false;
 }
 
 function readProfile() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const profile = JSON.parse(saved);
-      if (profile?.mistakes && profile?.sessions) return profile;
-    }
-  } catch {
-    storageUnavailable();
-  }
-  return memory;
+  return storage.read();
 }
 
 function updateProfile(update) {
-  memory = readProfile();
-  update(memory);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(memory));
-  } catch {
-    storageUnavailable();
-  }
+  storage.update(update);
   updateBadge();
 }
 
@@ -49,7 +31,7 @@ function find(selector) {
 }
 
 function show(template) {
-  window.studyGlass?.detach();
+  window.studyGlass?.detach(find("#study-units"));
   screen.dataset.view = template;
   screen.replaceChildren(document.querySelector("#" + template + "-view").content.cloneNode(true));
 }
@@ -138,7 +120,10 @@ function getMistakes() {
 
 function loadSession(mode) {
   const session = readProfile().sessions[mode];
-  return session?.ids.length && session.ids.every(id => byId.has(id)) ? session : null;
+  return Array.isArray(session?.ids) && session.ids.length &&
+    Array.isArray(session.results) && Number.isInteger(session.index) &&
+    session.index >= 0 && (session.done ? session.index <= session.ids.length : session.index < session.ids.length) &&
+    session.ids.every(id => byId.has(id)) ? session : null;
 }
 
 function updateBadge() {
@@ -149,9 +134,45 @@ function updateBadge() {
   studyDemo?.syncBadge();
 }
 
-function saveSession(session, results = []) {
+function sameSession(current, snapshot) {
+  return current && current.runId === snapshot.runId &&
+    current.ids?.[0] === snapshot.firstId &&
+    (current.revision ?? 0) === snapshot.revision;
+}
+
+function sessionSnapshot(session) {
+  return { mode: session.mode, runId: session.runId, firstId: session.ids[0],
+    revision: session.revision ?? 0 };
+}
+
+function flushDraft() {
+  clearTimeout(draftTimer);
+  if (!pendingDraft) return;
+  const entry = pendingDraft;
+  pendingDraft = undefined;
+  storage.update(profile => {
+    const current = profile.sessions[entry.mode];
+    if (sameSession(current, entry)) current.draft = entry.text;
+  });
+}
+
+function queueDraft(session) {
+  clearTimeout(draftTimer);
+  pendingDraft = { ...sessionSnapshot(session), text: session.draft };
+  draftTimer = setTimeout(flushDraft, 260);
+}
+
+function saveSession(session, results = [], replace = false) {
+  if (pendingDraft?.mode === session.mode) {
+    clearTimeout(draftTimer);
+    pendingDraft = undefined;
+  }
+  let saved = false;
   updateProfile(profile => {
+    if (!replace && !sameSession(profile.sessions[session.mode], sessionSnapshot(session))) return;
+    session.revision = (session.revision ?? 0) + 1;
     profile.sessions[session.mode] = session;
+    saved = true;
     for (const result of results) {
       if (result.correct) {
         delete profile.mistakes[result.id];
@@ -165,6 +186,7 @@ function saveSession(session, results = []) {
       }
     }
   });
+  return saved;
 }
 
 function startSession(mode, restart = false) {
@@ -182,7 +204,10 @@ function startSession(mode, restart = false) {
     location.hash = mode === "mistakes" ? "#mistakes" : "#home";
     return;
   }
-  saveSession({ mode, ids: candidates.map(word => word.id), results: [], index: 0, draft: "", done: false });
+  saveSession({
+    mode, runId: crypto.randomUUID?.() ?? String(Date.now()),
+    ids: candidates.map(word => word.id), results: [], index: 0, draft: "", done: false
+  }, [], true);
   if (location.hash === hash) renderRoute();
   else location.hash = hash;
 }
@@ -236,7 +261,7 @@ function renderQuestion(session, focusAnswer = false) {
   find("#initial-prefix").textContent = letter;
   find("#word-pos").textContent = word.pos;
   find("#word-definition").textContent = word.definition;
-  input.value = feedback ? feedback.answer : session.draft;
+  input.value = feedback ? feedback.answer : (session.draft ?? "");
   input.readOnly = Boolean(feedback);
   if (feedback) {
     find("#answer-hint").hidden = true;
@@ -256,7 +281,7 @@ function renderQuestion(session, focusAnswer = false) {
   input.addEventListener("input", () => {
     session.draft = input.value;
     submit.disabled = input.value.trim().length === 0;
-    saveSession(session);
+    queueDraft(session);
   });
   find("#answer-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -276,15 +301,18 @@ function submitAnswer(session, word, answer) {
   if (session.mode === "exam") {
     advance(session, true);
   } else {
-    saveSession(session, [result]);
-    renderQuestion(session, true);
+    if (saveSession(session, [result])) renderQuestion(session, true);
+    else renderRoute();
   }
 }
 
 function advance(session, focusAnswer) {
   session.index += 1;
   session.done = session.index >= session.ids.length;
-  saveSession(session, session.done && session.mode === "exam" ? session.results : []);
+  if (!saveSession(session, session.done && session.mode === "exam" ? session.results : [])) {
+    renderRoute();
+    return;
+  }
   if (session.done) {
     renderResults(session);
     screen.focus();
@@ -341,6 +369,7 @@ function renderResults(session) {
 }
 
 function renderRoute() {
+  flushDraft();
   const hash = location.hash.toLowerCase();
   const activeLink = hash === "#mistakes" ? "#mistakes" :
     hash === "#book" || hash === "#study/book" ? "#book" : "#home";
@@ -351,6 +380,7 @@ function renderRoute() {
       link.removeAttribute("aria-current");
     }
   }
+  window.studyGlass?.sync(document.querySelector("#primary-nav"));
   updateBadge();
   if (hash === "#mistakes") renderMistakes();
   else if (!studyDemo?.renderRoute(hash)) {
@@ -366,10 +396,16 @@ function renderRoute() {
 }
 
 window.addEventListener("hashchange", renderRoute);
+window.addEventListener("pagehide", flushDraft);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushDraft();
+});
 window.addEventListener("storage", event => {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  if (!storage.matches(event.key)) return;
   if (location.hash === "#mistakes") renderMistakes();
   if (location.hash === "#book") studyDemo?.renderRoute("#book");
   updateBadge();
 });
 renderRoute();
+const primaryNavigation = document.querySelector("#primary-nav");
+if (primaryNavigation) window.studyGlass?.attach(primaryNavigation);

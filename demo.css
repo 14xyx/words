@@ -489,3 +489,15 @@
 @media (prefers-reduced-motion: reduce) {
   .study-choice-confirmed .study-choice-icon { animation: none; }
 }
+
+/* Give the iOS system's top fade room above interactive content. Keep the
+   app at the same height: its flexible main area takes the available space. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .standalone-app .study-demo:not(.keyboard-open) {
+    --standalone-top-gap: clamp(12px, 2.35vh, 21px);
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--standalone-top-gap));
+  }
+  .standalone-app .study-demo:not(.keyboard-open) main {
+    padding-bottom: 2px;
+  }
+}

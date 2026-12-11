@@ -73,14 +73,26 @@ window.createStudyDemo = function createStudyDemo({
     next.disabled = page === pages - 1;
     previous.onclick = () => {
       onPage(page - 1);
+      slideIn(pager.previousElementSibling, -1);
       if (previous.disabled) next.focus();
     };
     next.onclick = () => {
       onPage(page + 1);
+      slideIn(pager.previousElementSibling, 1);
       if (next.disabled) previous.focus();
     };
     label.textContent = (start + 1) + "–" + Math.min(start + size, count) + " / " + count + " " + noun;
     return page;
+  }
+
+  function slideIn(list, direction) {
+    if (!list || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    list.getAnimations().forEach(animation => animation.cancel());
+    list.animate(
+      [{ opacity: 0.62, transform: "translateX(" + direction * 12 + "px)" },
+        { opacity: 1, transform: "translateX(0)" }],
+      { duration: 230, easing: "cubic-bezier(.22,.8,.35,1)" }
+    );
   }
 
   function bookmarkIcon() {
@@ -152,9 +164,10 @@ window.createStudyDemo = function createStudyDemo({
     const start = find("#start-study");
     start.textContent = round && round.index < round.ids.length ? "继续背词" : "开始背词";
     start.disabled = entries.length === 0;
-    for (const button of find("#study-units").children) {
+    for (const button of find("#study-units").querySelectorAll(".study-tab")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.unit) === unit));
     }
+    window.studyGlass?.sync();
     const size = rowsPerPage();
     wordPage = paginate(find("#study-pager"), entries.length, size, wordPage, page => {
       wordPage = page;
@@ -175,6 +188,7 @@ window.createStudyDemo = function createStudyDemo({
     }
     find("#start-study").addEventListener("click", () => begin("unit" + readStudy().unit));
     updateWordList();
+    window.studyGlass?.attach(find("#study-units"));
   }
 
   function renderBook() {

@@ -178,3 +178,86 @@
   .study-demo .pager .page-arrow { min-height: 1.95rem; }
   .study-demo .question-card .hint { display: none; }
 }
+
+/* Liquid Glass UI renders the travelling lens over this CSS fallback. */
+.study-units[data-glass-tabs] {
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  background: linear-gradient(145deg, #e7effa, #f5f9ff 54%, #dce9fb);
+  box-shadow: inset 0 0 0 1px #e0e9f6, inset 0 1px 0 #ffffffb0;
+}
+.study-units[data-glass-tabs] .study-tab {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.glass-selection, .glass-selection-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.glass-selection {
+  border: 1px solid #a8c4ec;
+  border-radius: .62rem;
+  background: linear-gradient(155deg, #fff, #edf5ffba 64%, #dbeaff);
+  box-shadow: inset 0 1px 1px #fff, 0 2px 5px #567cad25;
+  transition: transform .33s cubic-bezier(.2,.8,.25,1);
+}
+.glass-selection-canvas { opacity: 0; }
+[data-glass-ready] .glass-selection { opacity: 0; }
+[data-glass-ready] .glass-selection-canvas { opacity: 1; }
+[data-dragging] .glass-selection { transition: none; }
+
+.study-demo .button,
+.study-demo .secondary-button,
+.study-demo .text-button,
+.study-demo .unit-card,
+.study-demo .bookmark,
+.study-demo .page-arrow,
+.study-demo .word-open {
+  border: 1px solid #c6d6ec;
+  box-shadow: inset 0 1px 0 #ffffffb8, 0 1px 3px #214f8620;
+  -webkit-tap-highlight-color: transparent;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .24s cubic-bezier(.22,.77,.34,1.35);
+}
+.study-demo .button {
+  border-color: #1464b8;
+  background: linear-gradient(160deg, #0879e6, #005ab8);
+  box-shadow: inset 0 1px 1px #ffffff52, 0 2px 6px #0d66bb44;
+}
+.study-demo .button:hover:not(:disabled) { background: linear-gradient(160deg, #0873d7, #004d9f); }
+.study-demo .secondary-button,
+.study-demo .text-button,
+.study-demo .unit-card,
+.study-demo .bookmark,
+.study-demo .page-arrow {
+  background: linear-gradient(155deg, #fff, #edf4ff);
+}
+.study-demo .bookmark[aria-pressed="true"] { background: var(--wash); border-color: #8fb6ed; }
+.study-demo .bookmark, .study-demo .page-arrow { border-color: #d8e3f2; }
+.study-demo .word-open { border-color: #e5edf7; background: linear-gradient(155deg, #fff, #f9fbff); box-shadow: inset 0 1px 0 #fff; border-radius: .58rem; padding-inline: .48rem; }
+.study-demo .word-row { padding-block: .15rem; }
+.study-demo .page-arrow { min-height: 1.92rem; margin-block: .10rem; }
+.study-demo .button:active:not(:disabled),
+.study-demo .secondary-button:active,
+.study-demo .text-button:active:not(:disabled),
+.study-demo .unit-card:active:not(:disabled),
+.study-demo .bookmark:active,
+.study-demo .page-arrow:active:not(:disabled),
+.study-demo .word-open:active {
+  transform: translateY(1px) scale(.97);
+  box-shadow: inset 0 1px 4px #174c8240;
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-demo .glass-selection { opacity: 1; }
+  .study-demo .glass-selection-canvas { opacity: 0; }
+  .study-demo .glass-selection,
+  .study-demo button, .study-demo .secondary-button { transition: none; }
+  .study-demo button:active:not(:disabled), .study-demo .secondary-button:active { transform: none; }
+}

@@ -49,6 +49,7 @@ function find(selector) {
 }
 
 function show(template) {
+  window.studyGlass?.detach();
   screen.dataset.view = template;
   screen.replaceChildren(document.querySelector("#" + template + "-view").content.cloneNode(true));
 }

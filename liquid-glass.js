@@ -4,6 +4,11 @@
 window.studyGlass = (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const optionSelector = ".study-tab, .nav-link";
+  // iOS home-screen web apps can rasterize the top bar poorly when its lens
+  // is composited on a canvas. Keep the same pointer handler and CSS lens.
+  const standalone = navigator.standalone === true ||
+    matchMedia("(display-mode: standalone)").matches;
+  if (standalone) document.documentElement.classList.add("standalone-app");
   let engineModule;
   const controls = new Map();
 
@@ -14,10 +19,14 @@ window.studyGlass = (() => {
     const fallback = document.createElement("span");
     fallback.className = "glass-selection";
     fallback.setAttribute("aria-hidden", "true");
-    const canvas = document.createElement("canvas");
-    canvas.className = "glass-selection-canvas";
-    canvas.setAttribute("aria-hidden", "true");
-    track.prepend(fallback, canvas);
+    const useCanvas = !(standalone && track.id === "primary-nav");
+    const canvas = useCanvas ? document.createElement("canvas") : null;
+    if (canvas) {
+      canvas.className = "glass-selection-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      track.prepend(canvas);
+    }
+    track.prepend(fallback);
     track.dataset.glassTabs = "";
 
     const handlers = new AbortController();
@@ -177,7 +186,7 @@ window.studyGlass = (() => {
     }
 
     function loadGraphics() {
-      if (reduced.matches) return;
+      if (!canvas || reduced.matches) return;
       engineModule ??= import("./liquid-glass-engine.js");
       engineModule.then(activateGraphics).catch(() => { /* CSS glass stays visible. */ });
     }
@@ -196,7 +205,7 @@ window.studyGlass = (() => {
       resize.disconnect();
       if (graphics) engine.remove(graphics);
       fallback.remove();
-      canvas.remove();
+      canvas?.remove();
       delete track.dataset.glassReady;
       delete track.dataset.glassTabs;
     } });

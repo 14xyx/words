@@ -289,7 +289,9 @@ window.createStudyDemo = function createStudyDemo({
     const reveal = find("#reveal-meaning");
     const actions = find(".study-actions");
     const repeat = find("#study-repeat");
-    repeat.textContent = review ? "再看一遍" : "加入背诵本";
+    find("#study-repeat-label").textContent = review ? "再看一遍" : "加入背诵本";
+    const knownButton = find("#study-known");
+    let recorded = false;
     function displayMeaning() {
       reveal.setAttribute("aria-expanded", "true");
       reveal.hidden = true;
@@ -301,9 +303,12 @@ window.createStudyDemo = function createStudyDemo({
     reveal.addEventListener("click", () => {
       changeStudy(current => { current.rounds[mode].revealed = true; });
       displayMeaning();
-      repeat.focus();
+      if (!matchMedia("(pointer: coarse)").matches) repeat.focus({ preventScroll: true });
     });
     function record(known) {
+      if (recorded) return;
+      recorded = true;
+      (known ? knownButton : repeat).classList.add("study-choice-confirmed");
       changeStudy(current => {
         current.seen[word.id] = known ? "known" : "review";
         if (known) delete current.saved[word.id];
@@ -311,10 +316,12 @@ window.createStudyDemo = function createStudyDemo({
         current.rounds[mode].index += 1;
         current.rounds[mode].revealed = false;
       });
-      renderCard(mode, true);
+      const next = () => { if (actions.isConnected) renderCard(mode, true); };
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) next();
+      else setTimeout(next, 220);
     }
     repeat.addEventListener("click", () => record(false));
-    find("#study-known").addEventListener("click", () => record(true));
+    knownButton.addEventListener("click", () => record(true));
     if (focus) (round.revealed ? repeat : reveal).focus({ preventScroll: true });
     return true;
   }

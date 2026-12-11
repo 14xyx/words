@@ -392,3 +392,100 @@
 @media (pointer: coarse) {
   html { touch-action: pan-x pan-y; }
 }
+
+/* Crisp top bar in the installed web app; keep the CSS glass slider draggable. */
+.standalone-app .study-demo .site-header {
+  background: #fff;
+}
+.standalone-app .study-demo .primary-nav {
+  overflow: hidden;
+  background: #edf4fe;
+  box-shadow: none;
+}
+.standalone-app .study-demo .primary-nav .glass-selection {
+  background: #f9fcff;
+  box-shadow: none;
+}
+.standalone-app .study-demo .primary-nav .nav-link {
+  color: #46546b;
+  font-weight: 600;
+}
+.standalone-app .study-demo .primary-nav .nav-link[aria-current="page"] {
+  color: #005bb7;
+  font-weight: 700;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .standalone-app .brand-mark {
+    transform: none;
+    width: 1.76rem;
+    height: 1.76rem;
+  }
+  .standalone-app .brand-mark i { top: .40rem; width: .47rem; height: .75rem; }
+  .standalone-app .brand-mark i:nth-child(1) { left: .36rem; }
+  .standalone-app .brand-mark i:nth-child(2) { right: .36rem; }
+  .standalone-app .brand-mark i:nth-child(3) { top: 1.23rem; left: .73rem; width: .22rem; height: .07rem; }
+}
+
+/* Read the card top-to-bottom, then reach either decision with one thumb. */
+.study-demo .flashcard {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+.study-word-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  gap: .6rem;
+  padding: .6rem .3rem;
+}
+.study-demo .flashcard #study-spelling {
+  margin: 0;
+  max-width: 100%;
+  font-size: clamp(1.65rem, 8vw, 3.35rem);
+}
+.study-demo .flashcard #study-meaning { margin: .12rem 0 0; overflow: visible; }
+.study-demo .flashcard .study-actions {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: .45rem;
+  margin: 0;
+  padding: .55rem .15rem .12rem;
+}
+.study-demo .study-actions .study-choice {
+  min-height: 3rem;
+  padding: .35rem .65rem .35rem .4rem;
+  gap: .4rem;
+  white-space: nowrap;
+}
+.study-choice-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  color: #075eae;
+  background: #e4effd;
+  box-shadow: inset 0 1px 1px #ffffffce;
+}
+#study-known .study-choice-icon { background: #ffffffdf; color: #0066c6; }
+.study-choice-icon svg { width: 1.24rem; height: 1.24rem; }
+.study-choice:focus-visible { outline-color: #0066cc; outline-offset: 2px; }
+.study-choice-confirmed .study-choice-icon { animation: study-choice-pop .22s ease-out both; }
+.study-choice-confirmed#study-repeat .study-choice-icon { background: #d3e7ff; }
+.study-choice-confirmed#study-known .study-choice-icon { background: #fff; color: #007454; }
+@keyframes study-choice-pop {
+  0% { transform: scale(.88); }
+  63% { transform: translateY(-.13rem) scale(1.22); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-choice-confirmed .study-choice-icon { animation: none; }
+}

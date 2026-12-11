@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf9f6">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#f5f5f7">
   <title>单词练习 · 背诵与拼写</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="demo.css">
@@ -27,30 +27,35 @@
   <footer class="wrap">背诵进度、背诵本和错题保存在当前浏览器。</footer>
   <noscript><p class="wrap">请启用 JavaScript 后开始练习。</p></noscript>
   <template id="home-view">
-    <div class="study-heading">
-      <div><p class="course-label">综合英语 3</p><h1>背单词清单</h1></div>
-      <span id="total-words" class="total-words"></span>
+    <div class="study-home">
+      <div class="study-heading">
+        <div>
+          <p class="course-label">综合英语 3 <span id="total-words"></span></p>
+          <h1>背单词清单</h1>
+        </div>
+        <div class="heading-art" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <section class="study-panel" aria-label="分单元背词">
+        <div id="study-units" class="study-units" role="group" aria-label="选择单元"></div>
+        <div class="unit-summary">
+          <div><h2 id="study-unit-name"></h2><p id="study-unit-progress"></p></div>
+          <button type="button" id="start-study" class="button"></button>
+        </div>
+        <ul id="study-list" class="word-list"></ul>
+        <nav id="study-pager" class="pager" aria-label="词表翻页"></nav>
+      </section>
+      <section class="practice-section" aria-labelledby="unit-title">
+        <h2 id="unit-title">单元测试</h2>
+        <div id="unit-grid" class="unit-grid"></div>
+      </section>
+      <section class="exam-banner" aria-labelledby="exam-title">
+        <div>
+          <h2 id="exam-title">模拟题</h2>
+          <p id="exam-description">四单元混合 · 随机 10 题</p>
+        </div>
+        <button type="button" class="button" id="start-exam">开始模考 <span aria-hidden="true">→</span></button>
+      </section>
     </div>
-    <section class="study-panel" aria-label="分单元背词">
-      <div id="study-units" class="study-units" aria-label="选择单元"></div>
-      <div class="unit-summary">
-        <div><h2 id="study-unit-name"></h2><p id="study-unit-progress"></p></div>
-        <button type="button" id="start-study" class="button"></button>
-      </div>
-      <ul id="study-list" class="word-list"></ul>
-      <button type="button" id="toggle-word-list" class="text-button word-list-toggle" aria-controls="study-list"></button>
-    </section>
-    <section class="practice-section" aria-labelledby="unit-title">
-      <h2 id="unit-title">单元测试</h2>
-      <div id="unit-grid" class="unit-grid"></div>
-    </section>
-    <section class="exam-banner" aria-labelledby="exam-title">
-      <div>
-        <h2 id="exam-title">模拟题</h2>
-        <p id="exam-description">混合四个单元，随机抽取 10 题。</p>
-      </div>
-      <button type="button" class="button" id="start-exam">开始模考 <span aria-hidden="true">→</span></button>
-    </section>
   </template>
   <template id="book-view">
     <section class="narrow">
@@ -59,6 +64,7 @@
         <button type="button" id="review-book" class="button">开始二次记忆</button>
       </div>
       <ul id="book-list" class="word-list saved-list"></ul>
+      <nav id="book-pager" class="pager" aria-label="背诵本翻页"></nav>
     </section>
   </template>
   <template id="study-card-view">

@@ -49,6 +49,7 @@ function find(selector) {
 }
 
 function show(template) {
+  screen.dataset.view = template;
   screen.replaceChildren(document.querySelector("#" + template + "-view").content.cloneNode(true));
 }
 
@@ -317,6 +318,7 @@ function renderMistakes() {
   for (const [id, result] of entries) {
     list.append(reviewItem(byId.get(id), "错 " + result.misses + " 次", result.answer ? "上次填写 " + result.answer : "上次跳过", true));
   }
+  studyDemo?.paginateReview(list);
 }
 
 function renderResults(session) {
@@ -334,6 +336,7 @@ function renderResults(session) {
     const label = result.correct ? "正确" : result.answer ? "拼写有误" : "跳过";
     list.append(reviewItem(byId.get(result.id), label, result.answer ? "你的填写 " + result.answer : "未填写", !result.correct));
   }
+  studyDemo?.paginateReview(list);
 }
 
 function renderRoute() {

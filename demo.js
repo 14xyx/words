@@ -4,8 +4,14 @@ window.createStudyDemo = function createStudyDemo({
   words, byId, byUnit, find, show, element, readProfile, updateProfile, startSession
 }) {
   const units = [...byUnit.keys()];
-  const previewLength = 5;
-  let expanded = false;
+  const compact = matchMedia("(max-width: 600px) and (orientation: portrait)");
+  const small = matchMedia("(max-height: 670px)");
+  const short = matchMedia("(max-height: 590px)");
+  const medium = matchMedia("(max-height: 790px)");
+  const tall = matchMedia("(min-height: 880px)");
+  let wordPage = 0;
+  let bookPage = 0;
+  let activeReview = null;
 
   function emptyStudy() {
     return { unit: 1, saved: {}, seen: {}, rounds: {} };
@@ -34,9 +40,47 @@ window.createStudyDemo = function createStudyDemo({
   }
 
   function selectUnit(unit) {
-    expanded = false;
+    wordPage = 0;
     changeStudy(study => { study.unit = unit; });
     updateWordList();
+  }
+
+  function rowsPerPage() {
+    if (!compact.matches) return 5;
+    if (short.matches) return 3;
+    if (small.matches) return 4;
+    if (medium.matches) return 5;
+    return tall.matches ? 7 : 6;
+  }
+
+  function paginate(pager, count, size, requested, onPage, noun) {
+    const pages = Math.max(1, Math.ceil(count / size));
+    const page = Math.max(0, Math.min(requested, pages - 1));
+    if (pager.children.length === 0) {
+      const previous = element("button", "page-arrow", "‹");
+      const next = element("button", "page-arrow", "›");
+      previous.type = next.type = "button";
+      previous.setAttribute("aria-label", "上一页");
+      next.setAttribute("aria-label", "下一页");
+      const label = element("span", "page-caption");
+      label.setAttribute("aria-live", "polite");
+      pager.append(previous, label, next);
+    }
+    const [previous, label, next] = pager.children;
+    const start = page * size;
+    pager.hidden = pages === 1;
+    previous.disabled = page === 0;
+    next.disabled = page === pages - 1;
+    previous.onclick = () => {
+      onPage(page - 1);
+      if (previous.disabled) next.focus();
+    };
+    next.onclick = () => {
+      onPage(page + 1);
+      if (next.disabled) previous.focus();
+    };
+    label.textContent = (start + 1) + "–" + Math.min(start + size, count) + " / " + count + " " + noun;
+    return page;
   }
 
   function bookmarkIcon() {
@@ -111,16 +155,17 @@ window.createStudyDemo = function createStudyDemo({
     for (const button of find("#study-units").children) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.unit) === unit));
     }
-    const visible = expanded ? entries : entries.slice(0, previewLength);
+    const size = rowsPerPage();
+    wordPage = paginate(find("#study-pager"), entries.length, size, wordPage, page => {
+      wordPage = page;
+      updateWordList();
+    }, "词");
+    const visible = entries.slice(wordPage * size, (wordPage + 1) * size);
     find("#study-list").replaceChildren(...visible.map(word => wordRow(word, study, mode)));
-    const toggle = find("#toggle-word-list");
-    toggle.hidden = entries.length <= previewLength;
-    toggle.textContent = expanded ? "收起词表" : "查看全部 " + entries.length + " 词";
-    toggle.setAttribute("aria-expanded", String(expanded));
   }
 
   function renderLists() {
-    find("#total-words").textContent = words.length + " 词";
+    find("#total-words").textContent = " · " + words.length + " 词";
     for (const unit of units) {
       const button = element("button", "study-tab", "Unit " + unit);
       button.type = "button";
@@ -129,12 +174,6 @@ window.createStudyDemo = function createStudyDemo({
       find("#study-units").append(button);
     }
     find("#start-study").addEventListener("click", () => begin("unit" + readStudy().unit));
-    find("#toggle-word-list").addEventListener("click", () => {
-      const closing = expanded;
-      expanded = !expanded;
-      updateWordList();
-      if (closing) find("#toggle-word-list").scrollIntoView({ block: "nearest" });
-    });
     updateWordList();
   }
 
@@ -148,7 +187,34 @@ window.createStudyDemo = function createStudyDemo({
     const button = find("#review-book");
     button.hidden = saved.length === 0;
     button.addEventListener("click", () => begin("book"));
-    find("#book-list").replaceChildren(...saved.map(id => wordRow(byId.get(id), study, "book")));
+    updateBookList();
+  }
+
+  function updateBookList() {
+    const study = readStudy();
+    const saved = savedIds(study);
+    const size = rowsPerPage();
+    bookPage = paginate(find("#book-pager"), saved.length, size, bookPage, page => {
+      bookPage = page;
+      updateBookList();
+    }, "词");
+    const visible = saved.slice(bookPage * size, (bookPage + 1) * size);
+    find("#book-list").replaceChildren(...visible.map(id => wordRow(byId.get(id), study, "book")));
+  }
+
+  function paginateReview(list) {
+    const items = Array.from(list.querySelectorAll(".review-item"));
+    if (!items.length) return;
+    const pager = element("nav", "pager review-pager");
+    pager.setAttribute("aria-label", "题目翻页");
+    list.after(pager);
+    function draw(page) {
+      const size = compact.matches ? 1 : 3;
+      page = paginate(pager, items.length, size, page, draw, "题");
+      list.replaceChildren(...items.slice(page * size, (page + 1) * size));
+    }
+    activeReview = { list, draw };
+    draw(0);
   }
 
   function begin(mode, firstId) {
@@ -248,5 +314,30 @@ window.createStudyDemo = function createStudyDemo({
     return Boolean(mode && renderCard(mode));
   }
 
-  return { renderLists, renderRoute, syncBadge };
+  for (const query of [compact, short, small, medium, tall]) {
+    query.addEventListener("change", () => {
+      if (find("#study-list")) updateWordList();
+      if (find("#book-list")) updateBookList();
+      if (activeReview?.list.isConnected) activeReview.draw(0);
+    });
+  }
+
+  const viewport = window.visualViewport;
+  if (viewport) {
+    function fitKeyboard() {
+      const typing = compact.matches && document.activeElement?.id === "answer";
+      const keyboardOpen = typing && viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      document.body.classList.toggle("keyboard-open", keyboardOpen);
+      if (keyboardOpen) {
+        document.body.style.setProperty("--study-viewport-height", Math.floor(viewport.height) + "px");
+        window.scrollTo(0, 0);
+      } else {
+        document.body.style.removeProperty("--study-viewport-height");
+      }
+    }
+    viewport.addEventListener("resize", fitKeyboard);
+    document.addEventListener("focusout", fitKeyboard);
+  }
+
+  return { renderLists, renderRoute, syncBadge, paginateReview };
 };

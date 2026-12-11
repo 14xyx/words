@@ -336,21 +336,62 @@ window.createStudyDemo = function createStudyDemo({
     });
   }
 
+  // Safari can ignore viewport scaling limits; cancel only multi-touch zoom gestures.
+  if (navigator.maxTouchPoints > 1) {
+    const preventZoom = event => { if (event.cancelable) event.preventDefault(); };
+    for (const name of ["gesturestart", "gesturechange"]) {
+      document.addEventListener(name, preventZoom, { passive: false });
+    }
+    document.addEventListener("touchmove", event => {
+      if (event.touches.length > 1) preventZoom(event);
+    }, { passive: false });
+  }
+
   const viewport = window.visualViewport;
   if (viewport) {
+    const mobile = matchMedia("(max-width: 600px)");
+    let restingHeight = viewport.height;
+    let restingWidth = window.innerWidth;
+    let frame = 0;
+
     function fitKeyboard() {
-      const typing = compact.matches && document.activeElement?.id === "answer";
-      const keyboardOpen = typing && viewport.scale === 1 && window.innerHeight - viewport.height > 100;
-      document.body.classList.toggle("keyboard-open", keyboardOpen);
+      frame = 0;
+      const answer = document.activeElement;
+      const typing = mobile.matches && answer?.id === "answer" && !answer.readOnly;
+      // Safari shrinks and can pan the visual viewport without resizing the layout viewport.
+      // Chrome can shrink both, so keep the last unobstructed height as a baseline.
+      const width = window.innerWidth;
+      if (Math.abs(width - restingWidth) > 1) {
+        restingHeight = Math.max(window.innerHeight, viewport.height);
+        restingWidth = width;
+      }
+      const scaleIsNormal = Math.abs(viewport.scale - 1) < 0.02;
+      const body = document.body;
+      // Keep buttons in place if a tap shifts focus before the keyboard finishes closing.
+      const closing = mobile.matches && body.classList.contains("keyboard-open") &&
+        find("#answer") && !find("#answer").readOnly;
+      const keyboardOpen = Boolean((typing || closing) && scaleIsNormal &&
+        Math.max(restingHeight, window.innerHeight) - viewport.height > 85);
+      if (!keyboardOpen && !typing && scaleIsNormal) {
+        restingHeight = Math.max(window.innerHeight, viewport.height);
+      }
+      body.classList.toggle("keyboard-open", keyboardOpen);
       if (keyboardOpen) {
-        document.body.style.setProperty("--study-viewport-height", Math.floor(viewport.height) + "px");
-        window.scrollTo(0, 0);
+        body.style.setProperty("--study-viewport-height", Math.floor(viewport.height) + "px");
+        body.style.setProperty("--study-viewport-top", viewport.offsetTop + "px");
       } else {
-        document.body.style.removeProperty("--study-viewport-height");
+        body.style.removeProperty("--study-viewport-height");
+        body.style.removeProperty("--study-viewport-top");
       }
     }
-    viewport.addEventListener("resize", fitKeyboard);
-    document.addEventListener("focusout", fitKeyboard);
+
+    function scheduleKeyboardFit() {
+      if (!frame) frame = requestAnimationFrame(fitKeyboard);
+    }
+    for (const event of ["resize", "scroll"]) viewport.addEventListener(event, scheduleKeyboardFit);
+    window.addEventListener("resize", scheduleKeyboardFit);
+    document.addEventListener("focusin", scheduleKeyboardFit);
+    document.addEventListener("focusout", scheduleKeyboardFit);
   }
 
   return { renderLists, renderRoute, syncBadge, paginateReview };
